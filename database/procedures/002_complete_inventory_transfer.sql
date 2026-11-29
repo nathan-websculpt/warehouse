@@ -43,6 +43,8 @@ BEGIN
         RETURN;
     END;
 
+    -- check if IMPLICIT_TRANSACTIONS is enabled for current connection
+    -- requiring this setting to be off ensures the procedure's commit fully completes its transaction
     IF (@@OPTIONS & 2) = 2
     BEGIN
         RAISERROR(N'CompleteInventoryTransfer requires IMPLICIT_TRANSACTIONS OFF.', 16, 1);

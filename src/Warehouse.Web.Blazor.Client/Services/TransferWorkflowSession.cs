@@ -159,10 +159,12 @@ public sealed class TransferWorkflowSession(WarehouseApiClient api) : IDisposabl
         await LoadSelectionAsync(transfer, token);
     });
 
+    // passing a delegate to RunAsync
     public Task RefreshAsync() => RunAsync(RefreshDataAsync);
 
     private async Task RefreshDataAsync(CancellationToken token)
     {
+        // if SelectedTransfer is non-null, give me that same object as selected
         if (SelectedTransfer is { } selected)
         {
             IsFresh = false;

@@ -40,6 +40,7 @@ public sealed class InventoryTransferController(WarehouseDbContext dbContext) : 
 
         var context = TransferCursor.ContextFor("transfers", q, tenantId, null, pageSize);
 
+        // boundary's value is set by TryRead's out TransferCursor? cursor
         if (!TransferCursor.TryRead(cursor, context, out var boundary))
             return ApiProblems.Result(400, ErrorCodes.InvalidCursor, "The page cursor is invalid for this search. Start a new search.");
 

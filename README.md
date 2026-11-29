@@ -2,6 +2,13 @@
 
 **A multi-tenant warehouse allocation, fulfillment, and reconciliation platform**
 
+- **Transfer correctness:** Atomic, idempotent completion using `SERIALIZABLE` transactions, update locks, and `rowversion` checks; completed requests can be replayed without duplicate stock posting.
+- **Database integrity:** Tenant-scoped composite unique keys and foreign keys, quantity constraints, and triggers protecting approved and received transfers.
+- **API design:** Asynchronous EF Core queries, parameterized stored-procedure calls through Microsoft.Data.SqlClient, ProblemDetails responses, and validated bidirectional cursor pagination with deterministic ordering and supporting indexes.
+- **User interfaces:** Blazor WebAssembly and Razor Pages workflows using shared C# contracts and asynchronous HttpClient calls with cancellation support.
+- **Operations and diagnostics:** Aspire orchestration, service discovery, HTTP resilience, database readiness checks, and OpenTelemetry logging, metrics, and tracing. A custom SQL trace processor removes query text, parameter tags, and connection-string tags.
+- **Testing:** xUnit integration tests through WebApplicationFactory against SQL Server; unit tests for validation, pagination helpers, and asynchronous client state; and bUnit component tests for UI recovery and retained state.
+
 ## Prerequisites
 
 - .NET 10 SDK
