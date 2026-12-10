@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -10,13 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MessagePack" Version="2.5.307" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Warehouse.Api\Warehouse.Api.csproj" />
-    <ProjectReference Include="..\Warehouse.Web.Blazor\Warehouse.Web.Blazor.csproj" />
-	<ProjectReference Include="..\Warehouse.Web.RazorPages\Warehouse.Web.RazorPages.csproj" />
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
   </ItemGroup>
 
 </Project>

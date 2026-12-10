@@ -1,17 +1,19 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
 var api = builder
-    .AddProject<Projects.Warehouse_Api>(
+    .AddDotnetProject(
         "warehouse-api",
-        launchProfileName: "https")
+        "../Warehouse.Api/Warehouse.Api.csproj",
+        options => options.LaunchProfileName = "https")
     .WithHttpHealthCheck(
         "/health",
         endpointName: "https");
 
 builder
-    .AddProject<Projects.Warehouse_Web_Blazor>(
+    .AddDotnetProject(
         "warehouse-web",
-        launchProfileName: "https")
+        "../Warehouse.Web.Blazor/Warehouse.Web.Blazor.csproj",
+        options => options.LaunchProfileName = "https")
     .WithReference(api)
     .WaitFor(api)
     .WithHttpHealthCheck(
@@ -19,9 +21,10 @@ builder
         endpointName: "https");
 
 builder
-    .AddProject<Projects.Warehouse_Web_RazorPages>(
+    .AddDotnetProject(
         "warehouse-razor",
-        launchProfileName: "https")
+        "../Warehouse.Web.RazorPages/Warehouse.Web.RazorPages.csproj",
+        options => options.LaunchProfileName = "https")
     .WithReference(api)
     .WaitFor(api)
     .WithHttpHealthCheck(
