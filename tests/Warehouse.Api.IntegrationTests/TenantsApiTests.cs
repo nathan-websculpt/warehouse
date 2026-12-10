@@ -15,19 +15,19 @@ public sealed class TenantsApiTests : IClassFixture<WebApplicationFactory<Progra
     public TenantsApiTests(WebApplicationFactory<Program> factory)
     {
         _factory = factory;
-        _client = factory.CreateClient();
+        _client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
     }
 
     [Fact]
     public async Task GetTenants_ReturnsTenants()
     {
         // Act
-        var response = await _client.GetAsync("/api/tenants");
+        var response = await _client.GetAsync("/api/tenants", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var tenants = await response.Content.ReadFromJsonAsync<List<TenantResponse>>();
+        var tenants = await response.Content.ReadFromJsonAsync<List<TenantResponse>>(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(tenants);
         Assert.NotEmpty(tenants);
@@ -40,7 +40,7 @@ public sealed class TenantsApiTests : IClassFixture<WebApplicationFactory<Progra
         var tenantPublicId = Guid.NewGuid();
 
         // Act
-        var response = await _client.GetAsync($"/api/tenants/{tenantPublicId}");
+        var response = await _client.GetAsync($"/api/tenants/{tenantPublicId}", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -64,15 +64,15 @@ public sealed class TenantsApiTests : IClassFixture<WebApplicationFactory<Progra
                 tenant.IsActive,
                 tenant.CreatedAtUtc,
                 tenant.UpdatedAtUtc))
-            .FirstAsync();
+            .FirstAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
-        var response = await _client.GetAsync($"/api/tenants/{expectedTenant.TenantPublicId}");
+        var response = await _client.GetAsync($"/api/tenants/{expectedTenant.TenantPublicId}", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var actualTenant = await response.Content.ReadFromJsonAsync<TenantResponse>();
+        var actualTenant = await response.Content.ReadFromJsonAsync<TenantResponse>(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(actualTenant);
         Assert.Equal(expectedTenant, actualTenant);
@@ -90,7 +90,7 @@ public sealed class TenantsApiTests : IClassFixture<WebApplicationFactory<Progra
             .AsNoTracking()
             .Where(tenant => tenant.Warehouses.Any())
             .Select(tenant => tenant.TenantPublicId)
-            .FirstAsync();
+            .FirstAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         var expectedWarehouses = await dbContext.Warehouses
             .AsNoTracking()
@@ -103,15 +103,15 @@ public sealed class TenantsApiTests : IClassFixture<WebApplicationFactory<Progra
                 warehouse.IsActive,
                 warehouse.CreatedAtUtc,
                 warehouse.UpdatedAtUtc))
-            .ToListAsync();
+            .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
-        var response = await _client.GetAsync($"/api/tenants/{tenantPublicId}/warehouses");
+        var response = await _client.GetAsync($"/api/tenants/{tenantPublicId}/warehouses", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var actualWarehouses = await response.Content.ReadFromJsonAsync<List<WarehouseResponse>>();
+        var actualWarehouses = await response.Content.ReadFromJsonAsync<List<WarehouseResponse>>(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(actualWarehouses);
 
@@ -125,7 +125,7 @@ public sealed class TenantsApiTests : IClassFixture<WebApplicationFactory<Progra
         var tenantPublicId = Guid.NewGuid();
 
         // Act
-        var response = await _client.GetAsync($"/api/tenants/{tenantPublicId}/warehouses");
+        var response = await _client.GetAsync($"/api/tenants/{tenantPublicId}/warehouses", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);

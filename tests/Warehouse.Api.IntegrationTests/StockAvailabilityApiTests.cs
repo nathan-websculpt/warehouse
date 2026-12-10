@@ -15,7 +15,7 @@ public sealed class StockAvailabilityApiTests : IClassFixture<WebApplicationFact
     public StockAvailabilityApiTests(WebApplicationFactory<Program> factory)
     {
         _factory = factory;
-        _client = factory.CreateClient();
+        _client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class StockAvailabilityApiTests : IClassFixture<WebApplicationFact
             {
                 tenant.TenantId,
                 tenant.TenantPublicId
-            }).SingleAsync();
+            }).SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         var cedarMainWarehousePublicId =
             await dbContext.Warehouses
@@ -42,18 +42,17 @@ public sealed class StockAvailabilityApiTests : IClassFixture<WebApplicationFact
                     warehouse.TenantId == cedar.TenantId &&
                     warehouse.WarehouseName == "Cedar main warehouse")
                 .Select(warehouse => warehouse.WarehousePublicId)
-                .SingleAsync();
+                .SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
-        var response = await _client.GetAsync(
-            $"/api/tenants/{cedar.TenantPublicId}" +
+        var response = await _client.GetAsync($"/api/tenants/{cedar.TenantPublicId}" +
             $"/warehouses/{cedarMainWarehousePublicId}" +
-            "/stock-availability?lowStockThreshold=20");
+            "/stock-availability?lowStockThreshold=20", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-        var report = await response.Content.ReadFromJsonAsync<List<StockAvailabilityResponse>>();
+        var report = await response.Content.ReadFromJsonAsync<List<StockAvailabilityResponse>>(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(report);
         Assert.Equal(4, report.Count);

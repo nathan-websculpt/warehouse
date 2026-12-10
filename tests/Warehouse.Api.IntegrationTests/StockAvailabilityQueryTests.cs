@@ -29,20 +29,20 @@ public sealed class StockAvailabilityQueryTests : IClassFixture<WebApplicationFa
             .AsNoTracking()
             .Where(tenant => tenant.TenantName == "Cedar Pet Supplies")
             .Select(tenant => tenant.TenantId)
-            .SingleAsync();
+            .SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         var mapleTenantId = await dbContext.Tenants
             .AsNoTracking()
             .Where(tenant => tenant.TenantName == "Maple Pet Supplies")
             .Select(tenant => tenant.TenantId)
-            .SingleAsync();
+            .SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         var mapleWarehousePublicId =
             await dbContext.Warehouses
                 .AsNoTracking()
                 .Where(warehouse => warehouse.TenantId == mapleTenantId)
                 .Select(warehouse => warehouse.WarehousePublicId)
-                .SingleAsync();
+                .SingleAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         var exception =

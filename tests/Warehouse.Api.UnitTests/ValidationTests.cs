@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Hosting;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -87,11 +88,11 @@ public sealed class ValidationTests
         await using var factory = CreateFactory();
         using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
         using var response = 
-            await client.GetAsync($"/api/tenants/{Guid.NewGuid()}/warehouses/{Guid.NewGuid()}/stock-availability?lowStockThreshold={Uri.EscapeDataString(threshold)}");
+            await client.GetAsync($"/api/tenants/{Guid.NewGuid()}/warehouses/{Guid.NewGuid()}/stock-availability?lowStockThreshold={Uri.EscapeDataString(threshold)}", TestContext.Current.CancellationToken);
         
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         
-        var problem = await response.Content.ReadFromJsonAsync<ApiProblem>();
+        var problem = await response.Content.ReadFromJsonAsync<ApiProblem>(cancellationToken: TestContext.Current.CancellationToken);
         
         Assert.Equal(ErrorCodes.InvalidThreshold, problem!.Code);
         Assert.NotEmpty(problem.TraceId!);
@@ -110,11 +111,11 @@ public sealed class ValidationTests
     {
         await using var factory = CreateFactory();
         using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
-        using var response = await client.GetAsync($"{path}?cursor={Uri.EscapeDataString(cursor)}");
+        using var response = await client.GetAsync($"{path}?cursor={Uri.EscapeDataString(cursor)}", TestContext.Current.CancellationToken);
         
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         
-        var problem = await response.Content.ReadFromJsonAsync<ApiProblem>();
+        var problem = await response.Content.ReadFromJsonAsync<ApiProblem>(cancellationToken: TestContext.Current.CancellationToken);
         
         Assert.Equal(ErrorCodes.InvalidCursor, problem!.Code);
         Assert.Equal(400, problem.Status);
@@ -134,9 +135,9 @@ public sealed class ValidationTests
     {
         await using var factory = CreateFactory();
         using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
-        using var response = await client.GetAsync(path);
+        using var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
 
-        var problem = await response.Content.ReadFromJsonAsync<ApiProblem>();
+        var problem = await response.Content.ReadFromJsonAsync<ApiProblem>(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(code, problem!.Code);
         Assert.NotNull(problem.Type);
@@ -149,7 +150,7 @@ public sealed class ValidationTests
     {
         await using var factory = CreateFactory();
         using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/alive")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/alive", TestContext.Current.CancellationToken)).StatusCode);
     }
 
     [Theory]
@@ -162,14 +163,12 @@ public sealed class ValidationTests
         using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
 
         using var response = 
-            await client.PostAsJsonAsync(
-                $"/api/transfer-lines/1/{Guid.NewGuid()}/finalize-transfer",
-                new { ExpectedRowVersion = new byte[length]
-            });
+            await client.PostAsJsonAsync($"/api/transfer-lines/1/{Guid.NewGuid()}/finalize-transfer", new { ExpectedRowVersion = new byte[length]
+            }, cancellationToken: TestContext.Current.CancellationToken);
         
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         
-        var problem = await response.Content.ReadFromJsonAsync<ApiProblem>();
+        var problem = await response.Content.ReadFromJsonAsync<ApiProblem>(cancellationToken: TestContext.Current.CancellationToken);
         
         Assert.Equal(ErrorCodes.Validation, problem!.Code);
         Assert.NotEmpty(problem.Errors!);
@@ -179,23 +178,35 @@ public sealed class ValidationTests
     #region test setup
     // TestServer exercises validation/serialization only
     //      no valid database-bound request is sent
-    private static WebApplicationFactory<Program> CreateFactory() =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+
+    // create customized test application factory
+    private static WebApplicationFactory<Program> CreateFactory() => new ValidationWebApplicationFactory();
+
+    // override configuration and register interceptor
+    private sealed class ValidationWebApplicationFactory : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebApplicationBuilder(IHostApplicationBuilder hostApplicationBuilder)
+        {
+            hostApplicationBuilder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Warehouse"] =
+                    "Server=not-used.invalid;" +
+                    "Database=NotUsed;" +
+                    "Integrated Security=True;" +
+                    "Connect Timeout=1"
+            });
+            base.ConfigureWebApplicationBuilder(hostApplicationBuilder);
+        }
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
+            builder.ConfigureServices(services => services.AddDbContext<WarehouseDbContext>(options => options.AddInterceptors(new RejectDatabaseAccess())));
+            base.ConfigureWebHost(builder);
+        }
+    }
 
-            builder.ConfigureAppConfiguration((_, configuration) => 
-                configuration.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:Warehouse"] = 
-                    "Server=not-used.invalid;Database=NotUsed;Integrated Security=True;Connect Timeout=1"
-            }));
-
-            builder.ConfigureServices(
-                services => services.AddDbContext<WarehouseDbContext>(
-                    options => options.AddInterceptors(new RejectDatabaseAccess())));
-        });
-
+    // reject attempted EF Core db connections
     private sealed class RejectDatabaseAccess : DbConnectionInterceptor
     {
         // EF Core calls these overrides automatically before opening a database connection...
