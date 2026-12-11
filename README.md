@@ -1,6 +1,8 @@
 # Warehouse
 
-**A multi-tenant warehouse allocation, fulfillment, and reconciliation platform**
+*A multi-tenant warehouse allocation, fulfillment, and reconciliation platform*
+
+**.NET 11 · C# 15 · Aspire 17 · SQLCMD-based database deployment and seed scripts**
 
 - **Transfer correctness:** Atomic, idempotent completion using `SERIALIZABLE` transactions, update locks, and `rowversion` checks; completed requests can be replayed without duplicate stock posting.
 - **Database integrity:** Tenant-scoped composite unique keys and foreign keys, quantity constraints, and triggers protecting approved and received transfers.
@@ -11,12 +13,27 @@
 
 ## Prerequisites
 
-- .NET 10 SDK
+- .NET 11 SDK (11.0.101)
 - SQL Server
-- sqlcmd
-- Aspire
+- sqlcmd (Go implementation - 1.10.0)
+- Aspire CLI 17 (17.0.1)
 
-Install Aspire (from any directory): `winget install Microsoft.Aspire`; after installation, open a new terminal and verify installation with: `aspire --version`
+### Install Aspire and sqlcmd
+
+Run the following commands from any directory:
+
+```Powershell
+winget install --id Microsoft.Aspire --exact
+winget install --id Microsoft.Sqlcmd --exact
+```
+
+After installation, open a new terminal and verify the installations:
+
+```Powershell
+dotnet --version
+aspire --version
+sqlcmd --version
+```
 
 ## Setup
 
